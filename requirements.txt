@@ -1,0 +1,6 @@
+# Dependências do projeto (instalar com: .venv/bin/python -m pip install -r requirements.txt)
+pandas==3.1.1        # manipulação de dados (ETL.py, functions.py)
+openpyxl==3.1.5      # leitura do Excel bruto no ETL.py
+matplotlib==3.11.2   # gráficos (functions.py)
+ipykernel==7.4.0     # kernel para rodar analise.ipynb no Cursor
+statsmodels==0.15.0  # regressões MQO e logit (functions.py, roda_reg)

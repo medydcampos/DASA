@@ -1,0 +1,33 @@
+# Python: cache e bytecode
+__pycache__/
+*.py[cod]
+
+# Ambiente virtual
+.venv/
+venv/
+env/
+
+# Pastas do projeto
+data/
+documentacao_apoio/
+apresentacao/
+output/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Arquivos temporários do Office (ex.: ~$apresentacao.pptx)
+~$*
+
+# Configurações locais de editor e do Claude Code
+.vscode/
+.idea/
+.claude/settings.local.json
