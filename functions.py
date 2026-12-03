@@ -1,6 +1,7 @@
 # =============================================================================
 # 1. Importação de bibliotecas
 # =============================================================================
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
@@ -24,6 +25,47 @@ plt.rcParams["font.family"] = "Arial"
 # -----------------------------------------------------------------------------
 # 2.1 Q1: Funil e gargalos
 # -----------------------------------------------------------------------------
+
+def distribuicao_eventos_sessao(df: pd.DataFrame, meses_excluir: list = None, caminho: str = None):
+    """Histograma do nº de eventos por sessão (qtd_eventos_sessao) e estatísticas
+    descritivas impressas no console.
+
+    Cada barra é um valor inteiro de eventos; o rótulo mostra o nº e o % de sessões.
+    caminho : se informado, salva a imagem (ex.: 'output/q1_eventos_sessao.png').
+    """
+    if meses_excluir:
+        df = df[~df["mes_sessao"].isin(meses_excluir)]
+    eventos = df["qtd_eventos_sessao"]
+
+    # Estatísticas descritivas no console
+    estatisticas = eventos.describe()
+    estatisticas["moda"] = eventos.mode().iloc[0]
+    estatisticas["assimetria"] = eventos.skew()
+    print("Estatísticas descritivas: qtd_eventos_sessao")
+    print(estatisticas.round(2).to_string())
+
+    # Histograma: uma barra por valor inteiro
+    contagem = eventos.value_counts().sort_index()
+    pct = contagem / contagem.sum() * 100
+
+    fig, ax = plt.subplots(figsize=(8, 5))
+    barras = ax.bar(contagem.index, contagem.values, color=COR_BASE, width=0.8)
+    for barra, n, p in zip(barras, contagem.values, pct.values):
+        ax.text(barra.get_x() + barra.get_width() / 2, n, f"{n:,}".replace(",", ".") + f"\n({p:.1f}%)".replace(".", ","),
+                ha="center", va="bottom", fontsize=9, color=COR_TEXTO)
+
+    ax.set_xticks(contagem.index)
+    ax.set_xlabel("Nº de eventos na sessão", color=COR_TEXTO_SUAVE)
+    ax.set_ylabel("Nº de sessões", color=COR_TEXTO_SUAVE)
+    ax.set_ylim(0, contagem.max() * 1.18)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.set_title("Distribuição do nº de eventos por sessão", loc="left",
+                 fontsize=14, fontweight="bold", color=COR_TEXTO)
+
+    if caminho:
+        fig.savefig(caminho, dpi=200, bbox_inches="tight", facecolor="white")
+    return fig
+
 
 # Ordem oficial da jornada (dicionário do ETL). A última etapa é a conclusão.
 ETAPAS_FUNIL = [
@@ -89,38 +131,40 @@ def _pct(x: float) -> str:
 
 
 def grafico_conversao_waffle(funil: pd.DataFrame, caminho: str = None):
-    """Grade 10x10: de cada 100 sessões, quantas viram agendamento.
+    """Grade 20x5 (formato de slide): de cada 100 sessões, quantas viram agendamento.
+    Os quadrados são pintados coluna a coluna, da esquerda para a direita.
 
     funil : tabela devolvida por funil_gargalos().
     caminho : se informado, salva a imagem (ex.: 'output/q1_conversao.png').
     """
     conversao = funil["% do total que chegou até aqui"].iloc[-1]
     n_pintados = round(conversao)
+    n_colunas, n_linhas = 20, 5
 
-    fig, ax = plt.subplots(figsize=(6, 7.2))
+    fig, ax = plt.subplots(figsize=(12, 4.6))
     lado, folga = 1, 0.18
     for i in range(100):
-        linha, coluna = divmod(i, 10)
+        coluna, linha = divmod(i, n_linhas)
         cor = COR_DESTAQUE if i < n_pintados else COR_VAZIO
-        ax.add_patch(Rectangle((coluna, 9 - linha), lado - folga, lado - folga, color=cor, lw=0))
+        ax.add_patch(Rectangle((coluna, n_linhas - 1 - linha), lado - folga, lado - folga, color=cor, lw=0))
 
-    ax.set_xlim(-0.1, 10)
-    ax.set_ylim(-0.1, 10)
+    ax.set_xlim(-0.1, n_colunas)
+    ax.set_ylim(-0.1, n_linhas)
     ax.set_aspect("equal")
     ax.axis("off")
 
-    fig.text(0.08, 0.95, f"De cada 100 sessões, {n_pintados} terminam em agendamento",
-             fontsize=15, fontweight="bold", color=COR_TEXTO, ha="left")
-    fig.text(0.08, 0.91, f"Taxa de conversão: {_pct(conversao)} das sessões",
-             fontsize=11, color=COR_TEXTO_SUAVE, ha="left")
+    fig.text(0.05, 0.93, f"De cada 100 sessões, {n_pintados} terminam em agendamento",
+             fontsize=17, fontweight="bold", color=COR_TEXTO, ha="left")
+    fig.text(0.05, 0.85, f"Taxa de conversão: {_pct(conversao)} das sessões",
+             fontsize=12, color=COR_TEXTO_SUAVE, ha="left")
     # Legenda
     fig.patches.extend([
-        Rectangle((0.08, 0.045), 0.025, 0.02, color=COR_DESTAQUE, transform=fig.transFigure),
-        Rectangle((0.42, 0.045), 0.025, 0.02, color=COR_VAZIO, transform=fig.transFigure),
+        Rectangle((0.05, 0.06), 0.015, 0.04, color=COR_DESTAQUE, transform=fig.transFigure),
+        Rectangle((0.20, 0.06), 0.015, 0.04, color=COR_VAZIO, transform=fig.transFigure),
     ])
-    fig.text(0.115, 0.048, "Agendaram", fontsize=10, color=COR_TEXTO)
-    fig.text(0.455, 0.048, "Não agendaram", fontsize=10, color=COR_TEXTO)
-    fig.subplots_adjust(left=0.08, right=0.92, top=0.87, bottom=0.1)
+    fig.text(0.072, 0.065, "Agendaram", fontsize=11, color=COR_TEXTO)
+    fig.text(0.222, 0.065, "Não agendaram", fontsize=11, color=COR_TEXTO)
+    fig.subplots_adjust(left=0.05, right=0.95, top=0.78, bottom=0.16)
 
     if caminho:
         fig.savefig(caminho, dpi=200, bbox_inches="tight", facecolor="white")
@@ -703,6 +747,9 @@ def roda_reg(eventos: pd.DataFrame, meses_excluir: list = None, alfa: float = 0.
       tabelas_html : "off" (padrão) imprime as tabelas no console; "on" salva as tabelas
         numa página HTML (caminho_html) e abre no navegador. O veredito sempre sai no console.
 
+    A tabela do logit traz o efeito marginal médio (p.p.) e o odds ratio (exp do coeficiente),
+    cada um com erro-padrão, p-valor, IC e significância.
+
     Retorna um dicionário com as tabelas completas (sem filtro) e o veredito.
     """
     dados = base_regressao(eventos, meses_excluir)
@@ -730,7 +777,17 @@ def roda_reg(eventos: pd.DataFrame, meses_excluir: list = None, alfa: float = 0.
         "p-valor": me["Pr(>|z|)"],
         "IC inf.": me.iloc[:, 4] * 100,
         "IC sup.": me.iloc[:, 5] * 100,
-    }).round(3)
+    })
+    # Odds ratio = exp(coeficiente); erro-padrão pelo método delta (OR × EP do coeficiente)
+    ic_lg = logit.conf_int(alfa)
+    tab_or = pd.DataFrame({
+        "Odds ratio": np.exp(logit.params),
+        "EP (OR)": np.exp(logit.params) * logit.bse,
+        "p-valor (OR)": logit.pvalues,
+        "OR IC inf.": np.exp(ic_lg[0]),
+        "OR IC sup.": np.exp(ic_lg[1]),
+    })
+    tab_logit = tab_or.join(tab_logit)[list(tab_logit.columns) + list(tab_or.columns)].round(3)
     tab_logit.index = [_nome_termo(t) for t in tab_logit.index]
 
     # --- Critério 1: sinal e significância dos termos sem interação ---
@@ -784,9 +841,15 @@ def roda_reg(eventos: pd.DataFrame, meses_excluir: list = None, alfa: float = 0.
         raise ValueError(f"tipo_tabela deve ser um de: {', '.join(filtros)}")
 
     def _prepara(tab):
+        # No logit há dois p-valores (efeito marginal e odds ratio): cada um ganha sua coluna de
+        # significância, e o filtro usa o menor deles (o intercepto só tem o do odds ratio).
         tab = tab.copy()
-        tab["Significância"] = ["5%" if pv < 0.05 else "10%" if pv < 0.10 else "—" for pv in tab["p-valor"]]
-        return tab[filtros[tipo_tabela](tab["p-valor"])]
+        sig = lambda serie: ["5%" if pv < 0.05 else "10%" if pv < 0.10 else "—" for pv in serie]
+        tab["Significância"] = sig(tab["p-valor"])
+        if "p-valor (OR)" in tab:
+            tab["Significância (OR)"] = sig(tab["p-valor (OR)"])
+        p_filtro = tab[[c for c in ["p-valor", "p-valor (OR)"] if c in tab]].min(axis=1)
+        return tab[filtros[tipo_tabela](p_filtro)]
 
     mqo_exibir, logit_exibir = _prepara(tab_mqo), _prepara(tab_logit)
     descricao_filtro = {
@@ -798,11 +861,13 @@ def roda_reg(eventos: pd.DataFrame, meses_excluir: list = None, alfa: float = 0.
 
     cab_mqo = (f"MODELO 1: MQO (probabilidade linear)  |  n = {_fmt_n(mqo.nobs)} eventos de pagamento, "
                f"{_fmt_n(dados['ID_Sessao'].nunique())} sessões  |  R² = {mqo.rsquared:.3f}")
-    cab_logit = f"MODELO 2: LOGIT (efeitos marginais médios)  |  pseudo-R² = {logit.prsquared:.3f}"
+    cab_logit = (f"MODELO 2: LOGIT (efeitos marginais médios em p.p. e odds ratio)  |  "
+                 f"pseudo-R² = {logit.prsquared:.3f}")
     nota_mqo = ("Variável dependente: erro no evento de pagamento (1 = erro). "
                 f"Erros-padrão agrupados por sessão. Exibindo: {descricao_filtro}.")
-    nota_logit = ("Os efeitos de termos com interação (×) não devem ser lidos isoladamente: "
-                  "veja a tabela de comparação.")
+    nota_logit = ("Odds ratio = exp(coeficiente), com IC exponenciado e erro-padrão pelo método delta; "
+                  "no intercepto, é a chance de erro na categoria base. Os efeitos de termos com "
+                  "interação (×) não devem ser lidos isoladamente: veja a tabela de comparação.")
     cab_comp = "COMPARAÇÃO: efeito do convênio (vs. particular) na probabilidade de erro, por plataforma-versão"
     resumo_comp = [
         f"Termos sem interação com sinal ou significância diferentes: {len(discordantes)}",
@@ -823,11 +888,11 @@ def roda_reg(eventos: pd.DataFrame, meses_excluir: list = None, alfa: float = 0.
         print("VEREDITO:", veredito)
         print(linha)
     else:
-        pd.set_option("display.width", 200)
+        pd.set_option("display.width", 300)
         pd.set_option("display.max_rows", 100)
         for cab, nota, tab in [(cab_mqo, nota_mqo, mqo_exibir), (cab_logit, nota_logit, logit_exibir)]:
             print(linha); print(cab); print(nota); print(linha)
-            print(tab.to_string() if len(tab) else vazio)
+            print(tab.to_string(na_rep="—") if len(tab) else vazio)
             print()
         print(linha); print(cab_comp); print(linha)
         print(efeito_conv.to_string())
@@ -866,7 +931,7 @@ def _salva_html_reg(caminho: str, blocos: list, resumo: list, veredito: str, vaz
         partes.append(f"<h2>{html.escape(cab)}</h2>")
         if nota:
             partes.append(f"<p class='nota'>{html.escape(nota)}</p>")
-        partes.append(tab.to_html(border=0, float_format=lambda v: f"{v:.3f}") if len(tab)
+        partes.append(tab.to_html(border=0, na_rep="—", float_format=lambda v: f"{v:.3f}") if len(tab)
                       else f"<p class='nota'>{vazio}</p>")
     partes.append("<ul>" + "".join(f"<li>{html.escape(r)}</li>" for r in resumo) + "</ul>")
     partes.append(f"<div class='veredito'>VEREDITO: {html.escape(veredito)}</div></body></html>")
